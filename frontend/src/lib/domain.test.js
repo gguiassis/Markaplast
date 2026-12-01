@@ -1,0 +1,173 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  calcularResumo,
+  camposFaltandoPedido,
+  filtrarPedidos,
+  indicadoresComerciaisPorMes,
+  normalizarOpcao,
+  percentualMeta,
+  realizadoMetas,
+  valorTotalPedido,
+  valorUnitarioItem,
+} from "./domain.js";
+
+describe("regras de pedidos", () => {
+  it("calcula total com embalagem e tampa", () => {
+    expect(valorTotalPedido({ valor: 10, valorTampa: 5, quantidade: 2 })).toBe(30);
+    expect(valorUnitarioItem({ valor: 10, valorTampa: 5 })).toBe(15);
+  });
+
+  it("filtra por tampa e vendedor", () => {
+    const pedidos = [
+      {
+        id: 1,
+        cliente: "Cliente A",
+        cidade: "X",
+        produto: "P",
+        tampa: "dosadora",
+        cor: "azul",
+        status: "Novo pedido",
+        pagamento: "PIX",
+        statusFinanceiro: "Pago",
+        transporte: "CIF",
+        faturamento: "NF Markaplast",
+        vendedor: "Bruno",
+        logradouro: "Rua Industrial",
+        pcpObservacoes: "setup da injetora confirmado",
+      },
+    ];
+
+    expect(filtrarPedidos(pedidos, "dosadora", "Todos", "Todos", "Comercial")).toHaveLength(1);
+    expect(filtrarPedidos(pedidos, "", "Todos", "Bruno", "Comercial")).toHaveLength(1);
+    expect(filtrarPedidos(pedidos, "Industrial", "Todos", "Todos", "Comercial")).toHaveLength(1);
+    expect(filtrarPedidos(pedidos, "injetora", "Todos", "Todos", "Comercial")).toHaveLength(1);
+    expect(filtrarPedidos([{ ...pedidos[0], status: "Pronto para o envio" }], "", "Todos", "Todos", "PCP + Logística")).toHaveLength(1);
+  });
+
+  it("aponta campos obrigatórios faltando no pedido", () => {
+    expect(camposFaltandoPedido({})).toEqual(["Cliente", "Produto", "Cor", "Tampa", "Quantidade", "Vendedor"]);
+    expect(camposFaltandoPedido({ cliente: "A", produto: "5L M2", cor: "Branco", tampa: "Rosca", quantidade: 100, vendedor: "Bruno" })).toEqual([]);
+    expect(camposFaltandoPedido({ cliente: "A", produto: "5L M2", cor: "Branco", tampa: "Rosca", quantidade: 0, vendedor: "Bruno" })).toEqual(["Quantidade"]);
+  });
+
+  it("soma e valida vários itens no mesmo pedido", () => {
+    const pedido = {
+      cliente: "Cliente",
+      vendedor: "Bruno",
+      itens: [
+        { produto: "5L", cor: "Azul", tampa: "Rosca", quantidade: 30, valor: 2, valorTampa: 0.5 },
+        { produto: "1L", cor: "Verde", tampa: "Lacre", quantidade: 100, valor: 1, valorTampa: 0.25 },
+      ],
+    };
+    expect(valorTotalPedido(pedido)).toBe(200);
+    expect(camposFaltandoPedido(pedido)).toEqual([]);
+    expect(camposFaltandoPedido({ ...pedido, itens: [pedido.itens[0], { ...pedido.itens[1], cor: "" }] })).toEqual([
+      "Item 2 - Cor",
+    ]);
+  });
+
+  it("soma o faturado por período e vendedor", () => {
+    const hoje = new Date(2026, 5, 15); // 15/06/2026 (mês 5 = junho, trimestre 1)
+    const pedidos = [
+      // faturado hoje (conta em dia, mês e trimestre) - Bruno
+      { status: "Nota emitida", data: "2026-06-15", vendedor: "Bruno", valor: 10, valorTampa: 0, quantidade: 100 },
+      // faturado outro dia do mês (mês + trimestre) - Carla
+      { status: "Finalizado", data: "2026-06-02", vendedor: "Carla", valor: 5, valorTampa: 0, quantidade: 100 },
+      // faturado em abril (só trimestre) - Bruno
+      { status: "Enviado", data: "2026-04-10", vendedor: "Bruno", valor: 2, valorTampa: 0, quantidade: 100 },
+      // não faturado (ignorado)
+      { status: "Em produção", data: "2026-06-15", vendedor: "Bruno", valor: 99, valorTampa: 0, quantidade: 100 },
+      // trimestre diferente (ignorado)
+      { status: "Nota emitida", data: "2026-01-15", vendedor: "Bruno", valor: 50, valorTampa: 0, quantidade: 100 },
+    ];
+    const r = realizadoMetas(pedidos, hoje);
+    expect(r.empresa.diaria).toBe(1000); // só o de hoje
+    expect(r.empresa.mensal).toBe(1500); // hoje (1000) + dia 02 (500)
+    expect(r.empresa.trimestral).toBe(1700); // + abril (200)
+    expect(r.porVendedor.Bruno.trimestral).toBe(1200);
+    expect(r.porVendedor.Carla.mensal).toBe(500);
+    expect(percentualMeta(1500, 3000)).toBe(50);
+    expect(percentualMeta(10, 0)).toBe(0);
+  });
+
+  it("usa a data de emissão (não a de criação) para o realizado da meta", () => {
+    const hoje = new Date(2026, 5, 15); // 15/06/2026
+    const pedidos = [
+      // criado em maio, mas nota emitida em junho -> conta no mês corrente
+      { status: "Nota emitida", data: "2026-05-20", dataEmissao: "2026-06-10", vendedor: "Bruno", valor: 4, valorTampa: 0, quantidade: 100 },
+      // legado sem dataEmissao -> cai na data do pedido (junho)
+      { status: "Finalizado", data: "2026-06-05", vendedor: "Bruno", valor: 3, valorTampa: 0, quantidade: 100 },
+    ];
+    const r = realizadoMetas(pedidos, hoje);
+    expect(r.empresa.mensal).toBe(700); // 400 (emissão junho) + 300 (legado junho)
+  });
+
+  it("separa os indicadores comerciais por mês do pedido", () => {
+    const pedidos = [
+      { data: "2026-08-31", status: "Cancelado", vendedor: "Fabio", valor: 585.57077, quantidade: 1000 },
+      { data: "2026-09-01", status: "Novo pedido", vendedor: "Bruno", valor: 11.28, quantidade: 100 },
+      { data: "2026-09-02", status: "Em produção", vendedor: "Bruno", valor: 5, quantidade: 10 },
+    ];
+
+    const agosto = indicadoresComerciaisPorMes(pedidos, "2026-08");
+    expect(agosto.porStatus).toEqual([{ label: "Cancelado", valor: 1 }]);
+    expect(agosto.porVendedor).toEqual([]);
+
+    const setembro = indicadoresComerciaisPorMes(pedidos, "2026-09");
+    expect(setembro.porStatus).toEqual([
+      { label: "Em produção", valor: 1 },
+      { label: "Novo pedido", valor: 1 },
+    ]);
+    expect(setembro.porVendedor).toEqual([{ label: "Bruno", valor: 1178 }]);
+  });
+
+  it("normaliza cor/tampa legadas contra a lista fixa", () => {
+    const cores = ["Natural", "Branco", "Azul"];
+    const tampas = ["Lacre", "Rosca"];
+    expect(normalizarOpcao("natural", cores)).toBe("Natural");
+    expect(normalizarOpcao("Tampa lacre", tampas)).toBe("Lacre");
+    expect(normalizarOpcao("verde-limão", cores)).toBe("");
+    expect(normalizarOpcao("", cores)).toBe("");
+  });
+
+  it("gera resumo financeiro", () => {
+    const resumo = calcularResumo([
+      { status: "Novo pedido", valor: 1, valorTampa: 1, quantidade: 1 },
+      { status: "Nota emitida", statusFinanceiro: "Pago", valor: 10, valorTampa: 0, quantidade: 2 },
+      { status: "Cancelado", valor: 100, valorTampa: 0, quantidade: 1 },
+    ]);
+
+    expect(resumo.novos).toBe(1);
+    expect(resumo.notasEmitidas).toBe(1);
+    expect(resumo.financeiroPago).toBe(1);
+    expect(resumo.cancelados).toBe(1);
+    expect(resumo.total).toBe(22);
+  });
+});
+
+describe("faturamento e competência da nota", () => {
+  it("o valor do pedido é a soma de embalagem e tampa, sem IPI, em qualquer tipo de faturamento", async () => {
+    const { tiposFaturamento } = await import("./constants.js");
+    expect(tiposFaturamento).toEqual(["NF Markaplast", "ROM Gpack"]);
+    const comTampa = { valor: 10, valorTampa: 2, quantidade: 100 };
+    for (const faturamento of tiposFaturamento) {
+      expect(valorTotalPedido({ ...comTampa, faturamento })).toBe(1200);
+    }
+  });
+
+  it("separa notas pelo mês da emissão, com a data do pedido como reserva", async () => {
+    const { competenciaNota } = await import("./domain.js");
+    expect(competenciaNota({ data: "2026-09-29", dataEmissao: "2026-10-01" })).toBe("2026-10");
+    expect(competenciaNota({ data: "2026-09-29" })).toBe("2026-09");
+    expect(competenciaNota({})).toBe("");
+  });
+
+  it("meta conta o valor faturado da nota", async () => {
+    const { realizadoMetas } = await import("./domain.js");
+    const pedido = { status: "Nota emitida", faturamento: "NF Markaplast", dataEmissao: "2026-10-01", valor: 10, quantidade: 100, vendedor: "Helena" };
+    const realizado = realizadoMetas([pedido], new Date(2026, 9, 1));
+    expect(realizado.empresa.mensal).toBe(1000);
+    expect(realizado.porVendedor.Helena.mensal).toBe(1000);
+  });
+});
