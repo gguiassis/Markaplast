@@ -2,7 +2,7 @@
 
 Auditoria completa do sistema Markaplast, desenvolvido no TCC: português e acentuação, codificação, estrutura, funcionamento e padronização. Todas as correções foram feitas diretamente nos arquivos originais, preservando a estrutura, as tecnologias, as regras de negócio e a identidade visual.
 
-O projeto entregue para auditoria também continha um segundo sistema, de planejamento da produção de outra empresa do grupo, para manter o foco do TCC na Markaplast, esse sistema foi removido do projeto ao final da auditoria (seção 8).
+O projeto entregue para auditoria também continha um segundo sistema, de planejamento da produção de outra empresa do grupo. Para manter o foco do TCC na Markaplast, esse sistema foi removido do projeto ao final da auditoria (seção 8).
 
 ## 1. Resumo
 
