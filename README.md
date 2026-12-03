@@ -1,93 +1,183 @@
 # Markaplast
 
-Sistema inicial para controle de pedidos, produção, faturamento, financeiro e logística da Markaplast.
+Sistema web de gestão de pedidos da **Markaplast**, fabricante de embalagens plásticas. Ele acompanha cada pedido do começo ao fim, da venda ao recebimento, passando por produção (PCP), logística, faturamento, financeiro e fiscal. Cada área tem o próprio acesso e enxerga só o que precisa.
 
-## Stack
+Projeto desenvolvido como Trabalho de Conclusão de Curso (TCC).
 
-- Frontend: React + Vite + Tailwind.
-- Backend: FastAPI + SQLAlchemy.
-- Banco: PostgreSQL.
-- Deploy: Render Blueprint via `render.yaml`.
+![Área Comercial: cadastro e acompanhamento de pedidos](docs/imagens/tela-comercial.png)
 
-## O que o produto já entrega
+## Funcionalidades
 
-- Cadastro de pedidos por área comercial, com vários itens (produto/modelo, cor, tampa, quantidade e preço) no mesmo pedido.
-- Login com expiração de sessão e acesso restrito à área de cada usuário.
-- Perfil Administrador com acesso a todas as áreas e gestão de usuários.
-- Cadastro de clientes com consulta de CEP via API.
-- Cadastro de produtos/SKUs e controle de estoque.
-- Reserva automática de estoque de todos os itens quando um pedido é criado.
-- Baixa de estoque quando o pedido é finalizado.
-- Histórico de alterações por pedido.
-- Edição de quantidade do pedido pelo PCP e pela Logística, com reserva de estoque recalculada e registro de quem alterou.
-- Número da nota solicitado ao marcar "Nota emitida", guardado no pedido e limpo ao estornar a emissão.
-- Faturamento esconde por padrão o que já foi faturado, com filtro "Nota emitida" para consultar.
-- Na Logística a carga sai da lista assim que é confirmada e montada; os filtros "Pendentes de faturamento" e "Nota emitida" trazem de volta.
-- Faturamento por vendedor: clique no nome e veja cliente, número da nota e valor de cada venda.
-- Valor de frasco e tampa separados no faturamento, além do total do pedido.
-- Dashboard de gestão com status, vendedores, produtos, estoque crítico e alertas.
-- Pré-NF-e com payload fiscal preparado para provedor externo.
-- Integração fiscal opcional com Focus NFe em homologação, bloqueada por padrão até configurar token.
+| Área | O que faz |
+|---|---|
+| **Inteligência** | Faturado no mês e no trimestre, pedidos prontos para faturar, pendências financeiras e acompanhamento de metas da empresa e de cada vendedor (diária, mensal e trimestral). |
+| **Comercial** | Cadastro de pedidos com vários itens (modelo, cor, tampa, quantidade, valor da embalagem e da tampa), frete CIF ou FOB e tipo de faturamento (NF Markaplast ou ROM Gpack). Filtros por status, vendedor e período, e atalho para repetir o último pedido do cliente. |
+| **Clientes** | Carteira de clientes com preenchimento do endereço pelo CEP e tabela de preços por cliente. |
+| **Estoque** | Cadastro de produtos (SKUs), entradas, saídas e ajustes, com saldo atual, reservado, disponível e estoque mínimo. |
+| **PCP** | Quadro de produção em que os pedidos são arrastados entre *A produzir*, *Em produção* e *Prontos*, com previsões, quantidade produzida e observações. |
+| **Logística** | Separação entre retirada na fábrica (FOB) e entrega (CIF), com montagem de cargas por região, motorista e placa. |
+| **Faturamento** | Emissão da nota com número obrigatório, consulta das notas emitidas por mês e faturamento por vendedor. |
+| **Financeiro** | Situação de pagamento por cliente, com total pago e pendente. |
+| **Fiscal** | Pré-NF-e gerada a partir do pedido e envio opcional para a Focus NFe em ambiente de homologação. |
+| **Usuários** | Criação de acessos, troca de perfil, ativação e desativação e redefinição de senha (somente Administrador). |
 
-## Rodar local com Docker
+Regras que o sistema aplica sozinho:
+
+- **Estoque**: reserva os itens assim que o pedido é criado, dá baixa quando a nota é emitida e devolve a mercadoria se o pedido for cancelado.
+- **Clientes**: o cliente é cadastrado ou atualizado automaticamente a partir do pedido.
+- **Histórico**: toda mudança de etapa, quantidade, nota ou pagamento fica registrada com data e responsável.
+- **Permissões**: cada ação é conferida no servidor de acordo com o perfil de quem está logado.
+
+## Telas
+
+> Prints com dados fictícios de demonstração.
+
+| Quadro do PCP | Metas e faturamento (Inteligência) |
+|---|---|
+| ![Quadro do PCP](docs/imagens/tela-pcp.png) | ![Inteligência](docs/imagens/tela-inteligencia.png) |
+| **Faturamento** | **Financeiro por cliente** |
+| ![Faturamento](docs/imagens/tela-faturamento.png) | ![Financeiro](docs/imagens/tela-financeiro.png) |
+
+## Fluxo do pedido
+
+```mermaid
+flowchart LR
+    A["Novo pedido"] --> B["A produzir"] --> C["Em produção"] --> D["Prontos"]
+    D -->|"FOB"| E["Pronto para retirada"]
+    D -->|"CIF, em uma carga"| F["Pronto para o envio"]
+    E --> G["Nota emitida"]
+    F --> G
+    G --> H["Pagamento registrado"]
+```
+
+1. O **Comercial** cadastra o pedido, e o estoque dos itens fica reservado.
+2. O **PCP** move o pedido pelas etapas de produção até *Prontos*.
+3. A **Logística** libera para retirada (FOB) ou monta uma carga de entrega (CIF).
+4. O **Faturamento** emite a nota informando o número, e o estoque reservado recebe a baixa.
+5. O **Financeiro** registra o pagamento.
+
+O pedido pode ser cancelado em qualquer etapa; o histórico é mantido e o estoque, ajustado.
+
+## Perfis de acesso
+
+| Perfil | Usuário inicial | Acesso |
+|---|---|---|
+| Administrador | `admin` | Todas as áreas e gestão de usuários |
+| Inteligência | `inteligencia` | Indicadores e metas |
+| Comercial | `comercial` | Pedidos |
+| Clientes | `clientes` | Carteira de clientes e tabela de preços |
+| Estoque | `estoque` | Produtos e movimentação de estoque |
+| PCP + Logística | `pcp` | Quadro de produção e logística, alternando entre as duas áreas |
+| Faturamento | `faturamento` | Emissão de notas |
+| Financeiro | `financeiro` | Pagamentos |
+| Fiscal | `fiscal` | Pré-NF-e |
+| Vendedor | criado pelo Administrador | Consulta de Inteligência, Comercial e Clientes, apenas com os próprios clientes e pedidos |
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    N["Navegador"] --> W["Frontend React"]
+    W -->|"HTTP + JSON, com token de acesso"| A["API FastAPI"]
+    A -->|"SQLAlchemy"| D[("PostgreSQL")]
+    A --> C["ViaCEP / BrasilAPI"]
+    A --> F["Focus NFe (homologação)"]
+```
+
+O frontend nunca fala direto com serviços externos: a consulta de CEP e a integração fiscal passam pela API, o que facilita trocar de fornecedor depois.
+
+### Tecnologias
+
+| Camada | Tecnologias |
+|---|---|
+| Frontend | React 19, Vite 6, Tailwind CSS 3, ícones Lucide, testes com Vitest |
+| Backend | Python 3.12, FastAPI, SQLAlchemy 2, Pydantic, Uvicorn, httpx, testes com pytest |
+| Banco de dados | PostgreSQL 16 (SQLite para desenvolvimento rápido sem Docker) |
+| Segurança | Senhas com PBKDF2-SHA256 e token assinado com HMAC-SHA256, com expiração |
+| Infraestrutura | Docker Compose (local) e Render (publicação) |
+
+### Estrutura de pastas
+
+```
+├── backend/
+│   ├── app/
+│   │   ├── api/        → rotas HTTP de cada área
+│   │   ├── services/   → regras de negócio (estoque, fiscal, CEP, autenticação)
+│   │   ├── models/     → tabelas do banco
+│   │   ├── schemas/    → formatos de entrada e saída da API
+│   │   ├── db/         → conexão e migrações automáticas
+│   │   └── main.py     → inicialização da API
+│   └── tests/          → testes automatizados do backend
+├── frontend/
+│   └── src/
+│       ├── App.jsx     → telas de cada área
+│       ├── components/ → componentes reutilizados
+│       └── lib/        → chamadas à API e regras de cálculo
+├── docs/               → guias, relatório de auditoria e imagens
+├── docker-compose.yml
+└── render.yaml
+```
+
+## Como executar
+
+### Com Docker (recomendado)
 
 ```bash
 docker compose up --build
 ```
 
-Depois acesse:
+| Endereço | O que é |
+|---|---|
+| http://localhost:5173 | Sistema (usuário `admin`, senha `Marka@2026`) |
+| http://localhost:8000/docs | Documentação interativa da API |
+| http://localhost:8000/health | Verificação da API e do banco |
 
-- Frontend: http://localhost:5173
-- API: http://localhost:8000
-- Health check: http://localhost:8000/health
+A senha `Marka@2026` vale só para o ambiente local; não a reutilize em produção.
 
-## Rodar local sem Docker
+### Sem Docker
 
-Backend:
+Requisitos: Python 3.12 ou mais novo e Node.js 22 ou mais novo.
+
+**Backend**
 
 ```bash
 cd backend
 python -m venv .venv
-.venv\Scripts\activate
+.venv\Scripts\activate          # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
-copy .env.example .env
+copy .env.example .env          # Linux/macOS: cp .env.example .env
 uvicorn app.main:app --reload
 ```
 
-Frontend:
+O `.env.example` aponta para um PostgreSQL local. Se você não tiver o PostgreSQL instalado, apague a linha `DATABASE_URL` do `.env`: a API passa a usar um arquivo SQLite (`dev.db`). A senha inicial dos usuários é o valor de `AUTH_INITIAL_PASSWORD` no `.env`.
+
+**Frontend** (em outro terminal)
 
 ```bash
 cd frontend
 npm install
-copy .env.example .env
+copy .env.example .env          # Linux/macOS: cp .env.example .env
 npm run dev
 ```
 
-## Deploy no Render
+## Testes
 
-1. Crie um repositório no GitHub com estes arquivos.
-2. No Render, crie um novo Blueprint e selecione o repositório.
-3. O Render vai ler o `render.yaml` e criar:
-   - `markaplast-db`: PostgreSQL.
-   - `markaplast-api`: backend FastAPI.
-   - `markaplast-web`: frontend estático.
-4. Depois do primeiro deploy, confirme se as URLs batem com as variáveis:
-   - `VITE_API_URL` no `markaplast-web` deve apontar para a URL pública do `markaplast-api`.
-   - `CORS_ORIGINS` no `markaplast-api` deve apontar para a URL pública do `markaplast-web`.
+```bash
+cd backend && pytest       # 56 testes
+cd frontend && npm test    # 18 testes
+```
 
-Para usar domínio existente com Cloudflare, siga o guia em `docs/DEPLOY_RENDER_CLOUDFLARE.md`.
+## Acessos iniciais
+
+Na primeira inicialização, a API cria o usuário `admin` e um usuário para cada área (lista em [Perfis de acesso](#perfis-de-acesso)), todos com a senha definida em `AUTH_INITIAL_PASSWORD`. A variável precisa estar configurada antes do primeiro deploy e não altera senhas de usuários que já existam.
+
+As sessões expiram conforme `AUTH_TOKEN_MINUTES` (12 horas por padrão), e `AUTH_SECRET` deve ser um valor longo e aleatório.
 
 ## Integrações
 
-### CEP
+**CEP**: `GET /api/integracoes/cep/{cep}` consulta o ViaCEP e, se ele não responder, a BrasilAPI. Se os dois estiverem fora do ar, o sistema avisa e o endereço pode ser preenchido à mão.
 
-O backend expõe `GET /api/integracoes/cep/{cep}`. Ele consulta ViaCEP primeiro e usa BrasilAPI como fallback. Isso evita expor chamadas externas diretamente no frontend e facilita trocar fornecedor depois.
-
-### NF-e
-
-O módulo fiscal cria uma pré-NF-e a partir do pedido em `POST /api/fiscal/pedidos/{pedido_id}/preparar-nfe`.
-
-O envio real para Focus NFe fica bloqueado por padrão. Para homologação:
+**NF-e**: `POST /api/fiscal/pedidos/{pedido_id}/preparar-nfe` monta a pré-NF-e a partir do pedido. O envio para a Focus NFe fica desligado por padrão; para usar a homologação, configure:
 
 ```env
 FISCAL_EMIT_ENABLED=true
@@ -95,29 +185,30 @@ FOCUS_NFE_TOKEN=token_da_focus
 FOCUS_NFE_BASE_URL=https://api.focusnfe.com.br/v2
 ```
 
-Depois disso, use `POST /api/fiscal/notas/{nota_id}/enviar-homologacao`.
+e use `POST /api/fiscal/notas/{nota_id}/enviar-homologacao`. Antes de emitir notas reais, valide com a contabilidade: certificado A1, dados do emitente, IE, regime tributário, NCM, CFOP, CST/CSOSN, PIS/COFINS e regras do estado.
 
-Antes de produção fiscal real, valide com contador: certificado A1, emitente, IE, regime tributário, NCM, CFOP, CST/CSOSN, IPI, PIS/COFINS e regras do estado.
+## Publicação no Render
 
-## Fluxo operacional
+1. No Render, crie um **Blueprint** e selecione este repositório.
+2. O Render lê o `render.yaml` e cria o banco `markaplast-db`, a API `markaplast-api` e o site `markaplast-web`.
+3. Depois do primeiro deploy, confira:
+   - `VITE_API_URL` no `markaplast-web` com o endereço público do `markaplast-api`;
+   - `CORS_ORIGINS` no `markaplast-api` com o endereço público do `markaplast-web`;
+   - `AUTH_INITIAL_PASSWORD` com uma senha segura.
 
-1. Comercial cadastra o pedido.
-2. O sistema cria/atualiza o cliente e reserva estoque do SKU.
-3. PCP movimenta o pedido entre Novo pedido, A produzir, Em produção e Prontos.
-4. Logística direciona o pedido para retirada ou monta uma carga para envio.
-5. Fiscal prepara a pré-NF-e e Faturamento emite a nota.
-6. Financeiro marca o pagamento como pago ou pendente.
+Para usar um domínio próprio com Cloudflare, veja [docs/DEPLOY_RENDER_CLOUDFLARE.md](docs/DEPLOY_RENDER_CLOUDFLARE.md).
 
-## Acessos iniciais
+## Limitações e próximos passos
 
-No primeiro boot, a API cria o usuário `admin` e um usuário para cada área: `inteligencia`, `comercial`, `clientes`, `estoque`, `pcp`, `faturamento`, `financeiro` e `fiscal`. O acesso `pcp` usa o perfil PCP + Logística e alterna entre as duas áreas; o antigo acesso `logistica`, se existir no banco, é desativado automaticamente.
+- **Painel de alertas**: estoque crítico, pedidos parados, rotas sem motorista e vendas por produto já são calculados pela API (`/api/dashboard`), mas ainda não têm tela.
+- **Histórico do pedido**: é gravado e pode ser consultado pela API (`/api/historico`), mas ainda não tem tela.
+- **Banco de dados**: as tabelas são criadas e ajustadas na inicialização; para produção, o próximo passo é adotar migrações versionadas com Alembic.
+- **Contas**: falta troca de senha pelo próprio usuário e encerramento da sessão no servidor ao sair.
+- **Vendedores**: a lista de vendedores está fixa no código; o ideal é um cadastro próprio.
+- **Fiscal**: a emissão de notas reais depende do cadastro fiscal completo (emitente, NCM, CFOP e regras tributárias por produto).
 
-O perfil Administrador navega por todas as áreas sem trocar de sessão e pode cadastrar usuários, alterar perfis, ativar ou desativar acessos e redefinir senhas temporárias.
+## Documentação
 
-Todos recebem inicialmente a senha definida em `AUTH_INITIAL_PASSWORD`. A variável deve ser configurada antes do primeiro deploy e não altera senhas de usuários que já existam. As sessões expiram conforme `AUTH_TOKEN_MINUTES` (12 horas por padrão), e `AUTH_SECRET` deve ser um valor longo e aleatório.
-
-No ambiente local do `docker compose`, a senha inicial de desenvolvimento é `Marka@2026`. Ela não deve ser reutilizada em produção.
-
-## Observações técnicas
-
-O backend cria as tabelas automaticamente na inicialização para facilitar o MVP. Antes de virar produção crítica, a próxima etapa correta é adicionar Alembic para migrations versionadas e recuperação/troca de senha pelo próprio usuário.
+- [Relatório de auditoria](docs/RELATORIO_AUDITORIA.md): revisão de português, codificação, funcionamento e segurança do sistema.
+- [Publicação no Render com Cloudflare](docs/DEPLOY_RENDER_CLOUDFLARE.md)
+- [Roadmap](docs/ROADMAP.md)
