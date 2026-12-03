@@ -167,15 +167,21 @@ def _corrigir_textos_legados(engine: Engine, inspector) -> None:
                 )
 
 
-def _migrar_faturamento_gimak(engine: Engine, inspector) -> None:
-    """A opção de faturamento "NF Gimak" saiu do sistema: pedidos antigos passam a "NF Markaplast".
+def _migrar_faturamento_legado(engine: Engine, inspector) -> None:
+    """A única nota fiscal oferecida no faturamento é a "NF Markaplast".
 
-    Idempotente: depois da primeira execução não há mais linhas com o valor antigo.
+    Pedidos antigos gravados com uma nota em nome de outra empresa ("NF ...") passam a "NF Markaplast".
+    "ROM Gpack" e o campo vazio não são tocados. Idempotente: depois da primeira execução não sobra valor antigo.
     """
     if not inspector.has_table("pedidos") or "faturamento" not in {c["name"] for c in inspector.get_columns("pedidos")}:
         return
     with engine.begin() as connection:
-        connection.execute(text("UPDATE pedidos SET faturamento = 'NF Markaplast' WHERE faturamento = 'NF Gimak'"))
+        connection.execute(
+            text(
+                "UPDATE pedidos SET faturamento = 'NF Markaplast' "
+                "WHERE faturamento LIKE 'NF %' AND faturamento <> 'NF Markaplast'"
+            )
+        )
 
 
 def _atualizar_origem_pre_nfe(engine: Engine, inspector) -> None:
@@ -241,5 +247,5 @@ def ensure_runtime_migrations(engine: Engine) -> None:
     _migrate_status_values(engine, inspector)
     _backfill_pedido_itens(engine, inspector)
     _corrigir_textos_legados(engine, inspector)
-    _migrar_faturamento_gimak(engine, inspector)
+    _migrar_faturamento_legado(engine, inspector)
     _atualizar_origem_pre_nfe(engine, inspector)

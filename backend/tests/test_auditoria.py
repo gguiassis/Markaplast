@@ -108,12 +108,13 @@ def test_cep_invalido_tem_mensagem_acentuada():
         asyncio.run(cep_service.consultar_cep("123"))
 
 
-def test_pedidos_faturados_como_nf_gimak_passam_a_nf_markaplast():
+def test_pedidos_com_nota_de_outra_empresa_passam_a_nf_markaplast():
     engine = create_engine("sqlite:///:memory:")
     with engine.begin() as connection:
         connection.execute(text("CREATE TABLE pedidos (id INTEGER PRIMARY KEY, faturamento VARCHAR(80))"))
         connection.execute(text(
-            "INSERT INTO pedidos (id, faturamento) VALUES (1, 'NF Gimak'), (2, 'NF Markaplast'), (3, 'ROM Gpack'), (4, '')"
+            "INSERT INTO pedidos (id, faturamento) VALUES "
+            "(1, 'NF Outra Empresa'), (2, 'NF Markaplast'), (3, 'ROM Gpack'), (4, '')"
         ))
 
     ensure_runtime_migrations(engine)

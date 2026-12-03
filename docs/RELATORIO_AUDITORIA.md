@@ -2,7 +2,7 @@
 
 Auditoria completa do sistema Markaplast, desenvolvido no TCC: português e acentuação, codificação, estrutura, funcionamento e padronização. Todas as correções foram feitas diretamente nos arquivos originais, preservando a estrutura, as tecnologias, as regras de negócio e a identidade visual.
 
-O projeto entregue para auditoria também continha o Gimak PCP, sistema da segunda empresa do grupo. A pedido do autor, para manter o foco do TCC na Markaplast, o Gimak foi removido do projeto ao final da auditoria (seção 8).
+O projeto entregue para auditoria também continha um segundo sistema, de planejamento da produção de outra empresa do grupo. A pedido do autor, para manter o foco do TCC na Markaplast, esse sistema foi removido do projeto ao final da auditoria (seção 8).
 
 ## 1. Resumo
 
@@ -221,14 +221,14 @@ Todos foram reproduzidos no navegador antes da correção e conferidos de novo d
 
 ### 6.3 Testes automatizados adicionados
 
-- `backend/tests/test_auditoria.py` (14 testes): SKU duplicado (409), perfis que não podem cancelar pedido (403), perfis que continuam podendo (204), CEP indisponível (503 em português), CEP com dígitos inválidos, a correção idempotente dos textos antigos no banco a migração dos pedidos "NF Gimak" para "NF Markaplast" (seção 8) o nome do sistema na API e na pré-NF-e e a atualização da origem das pré-NF-e antigas (seção 9).
+- `backend/tests/test_auditoria.py` (14 testes): SKU duplicado (409), perfis que não podem cancelar pedido (403), perfis que continuam podendo (204), CEP indisponível (503 em português), CEP com dígitos inválidos, a correção idempotente dos textos antigos no banco, a conversão dos pedidos com nota fiscal de outra empresa para "NF Markaplast" (seção 8), o nome do sistema na API e na pré-NF-e e a atualização da origem das pré-NF-e antigas (seção 9).
 - `frontend/src/lib/erros.test.js` (3 testes): conversão dos erros de validação em texto legível e garantia de que "[object Object]" não aparece mais.
 
 ## 7. Pendências (documentadas, não alteradas)
 
 Estes pontos não foram corrigidos porque exigiriam criar funcionalidades, mudar regras de negócio ou alterar dados, o que as regras da auditoria pedem para não fazer sem necessidade.
 
-1. **Painel e histórico sem tela.** A API calcula alertas, vendas por vendedor e por produto e estoque crítico (`/api/dashboard`) e guarda o histórico de cada pedido (`/api/historico`), mas a tela de Inteligência usa só dois números do resumo e não há tela de histórico. O README cita os dois recursos como entregues. Se a banca pedir para vê-los, hoje só aparecem pela documentação da API (`/docs`).
+1. **Painel e histórico sem tela.** A API calcula alertas, vendas por vendedor e por produto e estoque crítico (`/api/dashboard`) e guarda o histórico de cada pedido (`/api/historico`), mas a tela de Inteligência usa só dois números do resumo e não há tela de histórico. O README antigo citava os dois recursos como entregues; o README atual os lista em "Limitações e próximos passos". Se a banca pedir para vê-los, hoje só aparecem pela documentação da API (`/docs`).
 2. **Lista de vendedores fixa no código** (`frontend/src/lib/constants.js`). Contém "Fabio" sem acento. Como esse nome já fica gravado nos pedidos, metas e clientes, trocar para "Fábio" separaria os dados antigos dos novos. Se o vendedor se chama Fábio, é preciso trocar na lista e atualizar os registros existentes juntos.
 3. **Movimento de estoque sem validação de tipo no backend**: a API aceita qualquer texto como tipo, e uma "Saída" maior que o saldo deixa o estoque negativo.
 4. **Estoque ligado ao pedido pelo nome do produto**, não pelo código. Renomear um produto que tem pedidos em aberto faz a reserva deixar de ser encontrada.
@@ -241,30 +241,30 @@ Estes pontos não foram corrigidos porque exigiriam criar funcionalidades, mudar
 11. Avisos de depreciação nos testes: `@app.on_event` (o FastAPI recomenda `lifespan`) e o cliente de testes do Starlette.
 12. `render.yaml` traz domínios de exemplo em `CORS_ORIGINS` e `VITE_API_URL`; precisam ser trocados antes da implantação.
 
-## 8. Remoção do Gimak PCP
+## 8. Foco exclusivo na Markaplast
 
-O Gimak PCP era um segundo sistema (planejamento da produção da Gimak, segunda empresa do grupo) hospedado no mesmo projeto, com banco lógico, login, rotas e frontend próprios. Por ser isolado, foi possível retirá-lo sem alterar nada no funcionamento da Markaplast. Junto com ele, saiu a opção de faturamento "NF Gimak" e o IPI ligado a ela (detalhes ao final desta seção).
+O projeto também hospedava um segundo sistema, de planejamento da produção de outra empresa do grupo, com banco lógico, login, rotas e frontend próprios. Por ser isolado, foi possível retirá-lo sem alterar nada no funcionamento da Markaplast. Junto com ele, saíram a opção de faturamento em nome dessa empresa e o IPI ligado a ela (detalhes ao final desta seção). O nome dessa empresa não aparece mais em nenhum arquivo do projeto.
 
 **Removido (39 arquivos)**
-- `gimak-frontend/` (aplicação web do Gimak, incluindo a página de apresentação e o modo demonstração);
-- `backend/app/gimak/` (rotas `/api/gimak`, modelos, banco `gimak_pcp`, indicadores e login próprios);
-- os 6 arquivos de teste `backend/tests/test_gimak*.py` (43 testes);
-- `docs/GIMAK_PCP.md`.
+- a pasta do frontend do segundo sistema (aplicação web, página de apresentação e modo demonstração);
+- o módulo dele no backend (rotas, modelos, banco próprio, indicadores e login);
+- os 6 arquivos de teste dele (43 testes);
+- o documento de apresentação dele, que ficava em `docs/`.
 
-**Ajustado para não referenciar mais o Gimak**
-- `backend/app/main.py`: sem a inicialização do banco do Gimak e sem as rotas `/api/gimak`;
-- `backend/app/core/config.py` e `backend/.env.example`: sem as variáveis `GIMAK_*` e sem a porta 5174 no CORS;
-- `docker-compose.yml`: sem o serviço `gimak-frontend`;
-- `render.yaml`: sem o serviço `gimak-pcp-web`, sem as variáveis `GIMAK_*` e sem o domínio do Gimak no CORS;
+**Ajustado para não referenciar mais o segundo sistema**
+- `backend/app/main.py`: sem a inicialização do banco e sem as rotas dele;
+- `backend/app/core/config.py` e `backend/.env.example`: sem as variáveis de configuração dele e sem a porta 5174 no CORS;
+- `docker-compose.yml`: sem o serviço web dele;
+- `render.yaml`: sem o serviço web, sem as variáveis e sem o domínio dele no CORS;
 - `.gitignore` e `README.md`.
 
-**Faturamento "NF Gimak" e IPI**: o cadastro de pedidos tinha a opção de faturamento "NF Gimak", a única com IPI (9,75% sobre o valor da embalagem). A pedido do autor, essa opção e o cálculo de IPI foram retirados do sistema:
+**Faturamento em nome da outra empresa e IPI**: o cadastro de pedidos tinha uma terceira opção de faturamento, uma nota fiscal em nome da outra empresa do grupo, a única com IPI (9,75% sobre o valor da embalagem). A pedido do autor, essa opção e o cálculo de IPI foram retirados do sistema:
 - o campo Faturamento passa a oferecer apenas **NF Markaplast** e **ROM Gpack**;
 - o valor de pedidos, notas, cargas, metas e indicadores passa a ser sempre a soma de embalagem e tampa, sem IPI;
-- os pedidos já gravados como "NF Gimak" são convertidos automaticamente para "NF Markaplast" quando a API inicia (`_migrar_faturamento_gimak`, em `backend/app/db/migrations.py`, idempotente). Como deixaram de ter IPI, o valor total desses pedidos fica menor (sem os 9,75% da embalagem);
+- os pedidos já gravados com essa opção são convertidos automaticamente para "NF Markaplast" quando a API inicia (`_migrar_faturamento_legado`, em `backend/app/db/migrations.py`). A conversão troca qualquer nota fiscal gravada como "NF ..." diferente de "NF Markaplast", sem precisar citar o nome antigo no código; "ROM Gpack" e o campo vazio não são tocados. Ela é idempotente. Como esses pedidos deixaram de ter IPI, o valor total deles fica menor (sem os 9,75% da embalagem);
 - arquivos ajustados: `frontend/src/lib/constants.js`, `frontend/src/lib/domain.js`, `frontend/src/App.jsx`, `frontend/src/components/ValueModules.jsx`, `frontend/src/components/FluxoPedidos.jsx` e o teste `frontend/src/lib/domain.test.js`, que agora confere o valor sem IPI.
 
-**Observação para quem já publicou o sistema**: se o projeto já tiver sido implantado no Render, o serviço `gimak-pcp-web` e o banco `gimak_pcp` podem continuar existindo lá; devem ser removidos pelo painel do Render, se não forem mais usados. O banco da Markaplast não é afetado.
+**Observação para quem já publicou o sistema**: se o projeto já tiver sido implantado no Render, o serviço web e o banco do segundo sistema podem continuar existindo lá; devem ser removidos pelo painel do Render, se não forem mais usados. O banco da Markaplast não é afetado.
 
 Depois da remoção, todos os testes do backend e do frontend passam, o build compila, a API sobe sem erros e o teste de ponta a ponta completo da Markaplast passou em todas as verificações.
 
@@ -288,7 +288,7 @@ Pré-NF-e geradas antes da troca, que guardavam a origem anterior dentro do cont
 
 ## 10. Recomendações
 
-1. Criar a tela do painel de alertas e do histórico do pedido, que já têm a API pronta, ou ajustar o README para refletir o que está na tela.
+1. Criar a tela do painel de alertas e do histórico do pedido, que já têm a API pronta.
 2. Levar a lista de vendedores para o banco (cadastro de vendedores), em vez de deixá-la fixa no código.
 3. Validar no backend o tipo do movimento de estoque e impedir saldo negativo.
 4. Relacionar pedido e estoque pelo código do produto.
