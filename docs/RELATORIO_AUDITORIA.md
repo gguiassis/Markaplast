@@ -2,7 +2,7 @@
 
 Auditoria completa do sistema Markaplast, desenvolvido no TCC: português e acentuação, codificação, estrutura, funcionamento e padronização. Todas as correções foram feitas diretamente nos arquivos originais, preservando a estrutura, as tecnologias, as regras de negócio e a identidade visual.
 
-O projeto entregue para auditoria também continha um segundo sistema, de planejamento da produção de outra empresa do grupo. A pedido do autor, para manter o foco do TCC na Markaplast, esse sistema foi removido do projeto ao final da auditoria (seção 8).
+O projeto entregue para auditoria também continha um segundo sistema, de planejamento da produção de outra empresa do grupo, para manter o foco do TCC na Markaplast, esse sistema foi removido do projeto ao final da auditoria (seção 8).
 
 ## 1. Resumo
 
@@ -17,7 +17,7 @@ O projeto entregue para auditoria também continha um segundo sistema, de planej
 | Testes automatizados | backend 42 → 56 (todos passando); frontend 15 → 18 (todos passando) |
 | Build de produção | compilando sem erros |
 
-A causa do apontamento da professora não era codificação: os arquivos já estavam em UTF-8 válido. O problema eram palavras **digitadas sem acento**, concentradas nas mensagens que a API devolve para a tela, em alguns rótulos de formulário do PCP e do cadastro de pedidos e em textos gravados no banco (histórico e movimentos de estoque).
+Os arquivos já estavam em UTF-8 válido. O problema eram palavras **digitadas sem acento**, concentradas nas mensagens que a API devolve para a tela, em alguns rótulos de formulário do PCP e do cadastro de pedidos e em textos gravados no banco (histórico e movimentos de estoque).
 
 ## 2. Como a auditoria foi feita
 
@@ -26,7 +26,7 @@ A causa do apontamento da professora não era codificação: os arquivos já est
 3. Duas listas cruzadas: um dicionário de cerca de 450 formas sem acento conhecidas (ex.: `nao`, `producao`, `invalido`) e um corretor ortográfico de português com 416 mil palavras, que aponta palavras que só existem com acento.
 4. Revisão manual dos cerca de 530 textos visíveis do frontend, para gramática, concordância e tom.
 5. Testes de ponta a ponta no navegador (Playwright), antes e depois das correções: login, todos os módulos, o fluxo completo do pedido (cliente → pedido → PCP → Logística → Faturamento → Financeiro → Fiscal), cada perfil de acesso, e telas em largura de celular (390 px).
-6. Execução dos testes automatizados e do build de produção ao final, e de novo depois de cada ajuste pedido pelo autor.
+6. Execução dos testes automatizados e do build de produção ao final, e de novo depois de cada ajuste.
 7. Validação das migrações automáticas num PostgreSQL 16 real: um banco criado e preenchido pela versão original do sistema foi aberto pela versão corrigida, e os dados antigos foram convertidos corretamente, sem erros e sem alteração numa segunda inicialização.
 
 ## 3. Correções de português e acentuação
@@ -243,7 +243,7 @@ Estes pontos não foram corrigidos porque exigiriam criar funcionalidades, mudar
 
 ## 8. Foco exclusivo na Markaplast
 
-O projeto também hospedava um segundo sistema, de planejamento da produção de outra empresa do grupo, com banco lógico, login, rotas e frontend próprios. Por ser isolado, foi possível retirá-lo sem alterar nada no funcionamento da Markaplast. Junto com ele, saíram a opção de faturamento em nome dessa empresa e o IPI ligado a ela (detalhes ao final desta seção). O nome dessa empresa não aparece mais em nenhum arquivo do projeto.
+O projeto também hospedava um segundo sistema, de planejamento da produção de outra empresa do grupo, com banco lógico, login, rotas e frontend próprios. Por ser isolado, foi possível retirá-lo sem alterar nada no funcionamento da Markaplast. Junto com ele, saíram a opção de faturamento em nome dessa empresa e o IPI ligado a ela (detalhes ao final desta seção).
 
 **Removido (39 arquivos)**
 - a pasta do frontend do segundo sistema (aplicação web, página de apresentação e modo demonstração);
@@ -258,19 +258,19 @@ O projeto também hospedava um segundo sistema, de planejamento da produção de
 - `render.yaml`: sem o serviço web, sem as variáveis e sem o domínio dele no CORS;
 - `.gitignore` e `README.md`.
 
-**Faturamento em nome da outra empresa e IPI**: o cadastro de pedidos tinha uma terceira opção de faturamento, uma nota fiscal em nome da outra empresa do grupo, a única com IPI (9,75% sobre o valor da embalagem). A pedido do autor, essa opção e o cálculo de IPI foram retirados do sistema:
+**Faturamento em nome da outra empresa e IPI**: o cadastro de pedidos tinha uma terceira opção de faturamento, uma nota fiscal em nome da outra empresa do grupo, a única com IPI (9,75% sobre o valor da embalagem). Essa opção e o cálculo de IPI foram retirados do sistema:
 - o campo Faturamento passa a oferecer apenas **NF Markaplast** e **ROM Gpack**;
 - o valor de pedidos, notas, cargas, metas e indicadores passa a ser sempre a soma de embalagem e tampa, sem IPI;
 - os pedidos já gravados com essa opção são convertidos automaticamente para "NF Markaplast" quando a API inicia (`_migrar_faturamento_legado`, em `backend/app/db/migrations.py`). A conversão troca qualquer nota fiscal gravada como "NF ..." diferente de "NF Markaplast", sem precisar citar o nome antigo no código; "ROM Gpack" e o campo vazio não são tocados. Ela é idempotente. Como esses pedidos deixaram de ter IPI, o valor total deles fica menor (sem os 9,75% da embalagem);
 - arquivos ajustados: `frontend/src/lib/constants.js`, `frontend/src/lib/domain.js`, `frontend/src/App.jsx`, `frontend/src/components/ValueModules.jsx`, `frontend/src/components/FluxoPedidos.jsx` e o teste `frontend/src/lib/domain.test.js`, que agora confere o valor sem IPI.
 
-**Observação para quem já publicou o sistema**: se o projeto já tiver sido implantado no Render, o serviço web e o banco do segundo sistema podem continuar existindo lá; devem ser removidos pelo painel do Render, se não forem mais usados. O banco da Markaplast não é afetado.
+Se o projeto já tiver sido implantado no Render, o serviço web e o banco do segundo sistema podem continuar existindo lá; devem ser removidos pelo painel do Render, se não forem mais usados. O banco da Markaplast não é afetado.
 
 Depois da remoção, todos os testes do backend e do frontend passam, o build compila, a API sobe sem erros e o teste de ponta a ponta completo da Markaplast passou em todas as verificações.
 
 ## 9. Nome do sistema
 
-O sistema passou a se chamar apenas **Markaplast** em todos os pontos do projeto; o nome anterior não aparece mais em nenhum arquivo, tela ou resposta da API.
+O sistema passou a se chamar apenas **Markaplast** em todos os pontos do projeto; tela ou resposta da API.
 
 | Onde | Agora |
 |---|---|
