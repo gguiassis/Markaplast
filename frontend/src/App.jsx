@@ -1916,11 +1916,13 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [error, setError] = useState("");
+  const loadRequestId = useRef(0);
   const perfil = sessao?.perfil || "";
   const somenteLeitura = perfil === PERFIL_VENDEDOR;
   const moduloAtual = PERFIS_MULTIMODULO.includes(perfil) ? moduloAtivo : perfil;
 
   function limparDados() {
+    loadRequestId.current += 1;
     setPedidos([]);
     setPedidoEmitindo(null);
     setNumeroNota("");
@@ -1933,38 +1935,49 @@ export default function App() {
     setUsuarios([]);
   }
 
-  async function loadData(showSpinner = true) {
+  async function loadData(showSpinner = true, modulo = moduloAtual) {
+    const requestId = showSpinner ? ++loadRequestId.current : loadRequestId.current;
     if (showSpinner) setLoading(true);
     setError("");
     try {
-      const isAdmin = perfil === PERFIL_ADMIN;
-      const carregaPedidos = isAdmin || ["Inteligência", "Comercial", "PCP", PERFIL_PCP_LOGISTICA, "Logística", "Faturamento", "Financeiro", "Fiscal", PERFIL_VENDEDOR].includes(perfil);
-      const carregaClientes = isAdmin || ["Comercial", "Clientes", PERFIL_VENDEDOR].includes(perfil);
-      const carregaInteligencia = isAdmin || ["Inteligência", PERFIL_VENDEDOR].includes(perfil);
-      const carregaProdutos = isAdmin || ["Comercial", "Clientes", "Estoque"].includes(perfil);
+      const carregaPedidos = ["Inteligência", "Comercial", "PCP", PERFIL_PCP_LOGISTICA, "Logística", "Faturamento", "Financeiro", "Fiscal", PERFIL_VENDEDOR].includes(modulo);
+      const carregaCargas = modulo === "Logística";
+      const carregaClientes = ["Comercial", "Clientes"].includes(modulo);
+      const carregaProdutos = ["Comercial", "Clientes", "Estoque"].includes(modulo);
+      const carregaInteligencia = modulo === "Inteligência";
+      const carregaNotas = modulo === "Fiscal";
+      const carregaUsuarios = modulo === "Usuários" && perfil === PERFIL_ADMIN;
       const [pedidosResponse, cargasResponse, clientesResponse, produtosResponse, dashboardResponse, notasResponse, metasResponse, usuariosResponse] = await Promise.all([
         carregaPedidos ? api.listPedidos() : Promise.resolve([]),
-        isAdmin || [PERFIL_PCP_LOGISTICA, "Logística"].includes(perfil) ? api.listCargas() : Promise.resolve([]),
+        carregaCargas ? api.listCargas() : Promise.resolve([]),
         carregaClientes ? api.listClientes() : Promise.resolve([]),
         carregaProdutos ? api.listProdutos() : Promise.resolve([]),
         carregaInteligencia ? api.getDashboard() : Promise.resolve(null),
-        isAdmin || perfil === "Fiscal" ? api.listNotas() : Promise.resolve([]),
+        carregaNotas ? api.listNotas() : Promise.resolve([]),
         carregaInteligencia ? api.listMetas() : Promise.resolve([]),
-        isAdmin ? api.listUsuarios() : Promise.resolve([]),
+        carregaUsuarios ? api.listUsuarios() : Promise.resolve([]),
       ]);
-      setPedidos(pedidosResponse);
-      setCargas(cargasResponse);
-      setClientes(clientesResponse);
-      setProdutosCatalogo(produtosResponse);
-      setDashboard(dashboardResponse);
-      setNotas(notasResponse);
-      setMetas(metasResponse);
-      setUsuarios(usuariosResponse);
+      if (requestId !== loadRequestId.current) return;
+      if (carregaPedidos) setPedidos(pedidosResponse);
+      if (carregaCargas) setCargas(cargasResponse);
+      if (carregaClientes) setClientes(clientesResponse);
+      if (carregaProdutos) setProdutosCatalogo(produtosResponse);
+      if (carregaInteligencia) setDashboard(dashboardResponse);
+      if (carregaNotas) setNotas(notasResponse);
+      if (carregaInteligencia) setMetas(metasResponse);
+      if (carregaUsuarios) setUsuarios(usuariosResponse);
     } catch (err) {
-      setError(err.message || "Não foi possível carregar os dados.");
+      if (requestId === loadRequestId.current) {
+        setError(err.message || "Não foi possível carregar os dados.");
+      }
     } finally {
-      if (showSpinner) setLoading(false);
+      if (showSpinner && requestId === loadRequestId.current) setLoading(false);
     }
+  }
+
+  function selecionarModulo(modulo) {
+    setModuloAtivo(modulo);
+    void loadData(true, modulo);
   }
 
   useEffect(() => {
@@ -2230,7 +2243,7 @@ export default function App() {
                 <button
                   key={modulo}
                   type="button"
-                  onClick={() => setModuloAtivo(modulo)}
+                  onClick={() => selecionarModulo(modulo)}
                   className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-bold transition ${
                     moduloAtual === modulo ? "bg-teal-700 text-white shadow-sm" : "bg-slate-50 text-slate-600 hover:bg-slate-100"
                   }`}
@@ -2256,7 +2269,7 @@ export default function App() {
                 <button
                   key={modulo}
                   type="button"
-                  onClick={() => setModuloAtivo(modulo)}
+                  onClick={() => selecionarModulo(modulo)}
                   className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-bold transition ${
                     moduloAtual === modulo ? "bg-teal-700 text-white shadow-sm" : "bg-slate-50 text-slate-600 hover:bg-slate-100"
                   }`}
@@ -2282,7 +2295,7 @@ export default function App() {
                 <button
                   key={modulo}
                   type="button"
-                  onClick={() => setModuloAtivo(modulo)}
+                  onClick={() => selecionarModulo(modulo)}
                   className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-bold transition ${
                     moduloAtual === modulo ? "bg-teal-700 text-white shadow-sm" : "bg-slate-50 text-slate-600 hover:bg-slate-100"
                   }`}

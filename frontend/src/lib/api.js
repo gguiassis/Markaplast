@@ -2,6 +2,7 @@ import { mensagemDeErro } from "./erros.js";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 const TOKEN_KEY = "markaplast.accessToken";
+const REQUEST_TIMEOUT_MS = 30_000;
 
 let accessToken = window.localStorage.getItem(TOKEN_KEY) || "";
 
@@ -12,42 +13,54 @@ function setAccessToken(token) {
 }
 
 async function request(path, options = {}, authenticated = true) {
-  let response;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    response = await fetch(`${API_URL}${path}`, {
-      ...options,
-      headers: {
-        "Content-Type": "application/json",
-        ...(authenticated && accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-        ...(options.headers || {}),
-      },
-    });
-  } catch {
-    // O navegador só informa "Failed to fetch": troca por uma mensagem que o usuário entende.
-    throw new Error("Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.");
-  }
-
-  if (!response.ok) {
-    const raw = await response.text();
-    let detail;
+    let response;
     try {
-      detail = JSON.parse(raw)?.detail;
+      response = await fetch(`${API_URL}${path}`, {
+        ...options,
+        signal: controller.signal,
+        headers: {
+          "Content-Type": "application/json",
+          ...(authenticated && accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+          ...(options.headers || {}),
+        },
+      });
     } catch {
-      // Resposta não JSON: tratada logo abaixo.
+      if (controller.signal.aborted) throw new Error("A API demorou mais de 30 segundos para responder. Tente novamente.");
+      throw new Error("Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.");
     }
-    let message;
-    if (detail) message = mensagemDeErro(detail, response.status);
-    else if (response.status >= 500) message = `Erro interno no servidor (HTTP ${response.status}). Tente novamente em instantes.`;
-    else message = raw;
-    if (response.status === 401 && authenticated) {
-      setAccessToken("");
-      window.dispatchEvent(new Event("markaplast:auth-expired"));
-    }
-    throw new Error(message || `Erro HTTP ${response.status}`);
-  }
 
-  if (response.status === 204) return null;
-  return response.json();
+    if (!response.ok) {
+      const raw = await response.text();
+      let detail;
+      try {
+        detail = JSON.parse(raw)?.detail;
+      } catch {
+        // Resposta não JSON: tratada logo abaixo.
+      }
+      let message;
+      if (detail) message = mensagemDeErro(detail, response.status);
+      else if (response.status >= 500) message = `Erro interno no servidor (HTTP ${response.status}). Tente novamente em instantes.`;
+      else message = raw;
+      if (response.status === 401 && authenticated) {
+        setAccessToken("");
+        window.dispatchEvent(new Event("markaplast:auth-expired"));
+      }
+      throw new Error(message || `Erro HTTP ${response.status}`);
+    }
+
+    if (response.status === 204) return null;
+    return await response.json();
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new Error("A API demorou mais de 30 segundos para responder. Tente novamente.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 export const api = {
