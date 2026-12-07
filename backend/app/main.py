@@ -6,6 +6,7 @@ from app.api import auth, cargas, clientes, dashboard, fiscal, historico, integr
 from app.core.config import get_settings
 from app.db.migrations import ensure_runtime_migrations
 from app.db.session import Base, SessionLocal, engine
+from app.db.startup_lock import database_startup_lock
 from app import models  # noqa: F401
 from app.services.seed import seed_produtos
 from app.services.seed_demo import seed_demo_data
@@ -29,16 +30,17 @@ app.add_middleware(
 def startup():
     if settings.environment == "production" and settings.auth_secret == "development-only-change-me":
         raise RuntimeError("AUTH_SECRET precisa ser configurada em produção")
-    Base.metadata.create_all(bind=engine)
-    ensure_runtime_migrations(engine)
-    db = SessionLocal()
-    try:
-        seed_produtos(db)
-        seed_usuarios(db, settings.auth_initial_password)
-        if settings.demo_data_enabled:
-            seed_demo_data(db)
-    finally:
-        db.close()
+    with database_startup_lock(engine):
+        Base.metadata.create_all(bind=engine)
+        ensure_runtime_migrations(engine)
+        db = SessionLocal()
+        try:
+            seed_produtos(db)
+            seed_usuarios(db, settings.auth_initial_password)
+            if settings.demo_data_enabled:
+                seed_demo_data(db)
+        finally:
+            db.close()
 
 
 @app.get("/health")
