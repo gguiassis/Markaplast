@@ -1,6 +1,6 @@
 # Markaplast
 
-Sistema web de gestão de pedidos da **Markaplast**, fabricante de embalagens plásticas. Ele acompanha cada pedido do começo ao fim, da venda ao recebimento, passando por produção (PCP), logística, faturamento, financeiro e fiscal. Cada área tem o próprio acesso e enxerga só o que precisa.
+Sistema web de gestão industrial: do pedido ao pagamento da **Markaplast**, fabricante de embalagens plásticas. Ele acompanha cada pedido do começo ao fim, da venda ao recebimento, passando por produção (PCP), logística, faturamento, financeiro e fiscal. Cada área tem o próprio acesso e enxerga só o que precisa.
 
 Projeto desenvolvido como Trabalho de Conclusão de Curso (TCC).
 
