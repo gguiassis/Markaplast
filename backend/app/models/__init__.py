@@ -1,5 +1,6 @@
 from app.models.carga import Carga, carga_pedidos
 from app.models.cliente import Cliente
+from app.models.demo_seed import DemoSeedRun
 from app.models.meta import Meta
 from app.models.nota_fiscal import NotaFiscalDraft
 from app.models.pedido import Pedido, PedidoItem
@@ -11,6 +12,7 @@ from app.models.usuario import Usuario
 __all__ = [
     "Carga",
     "Cliente",
+    "DemoSeedRun",
     "Meta",
     "MovimentoEstoque",
     "NotaFiscalDraft",

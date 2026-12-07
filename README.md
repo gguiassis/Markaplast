@@ -173,6 +173,25 @@ Na primeira inicialização, a API cria o usuário `admin` e um usuário para ca
 
 As sessões expiram conforme `AUTH_TOKEN_MINUTES` (12 horas por padrão), e `AUTH_SECRET` deve ser um valor longo e aleatório.
 
+## Dados fictícios para demonstração
+
+Para preencher uma base vazia com dados fictícios, configure `DEMO_DATA_ENABLED=true` no ambiente da API. A carga é idempotente: depois da primeira execução, reinicializações não duplicam os registros. A variável fica desativada por padrão.
+
+A carga inclui clientes, produtos e saldos de estoque, pedidos em diferentes etapas, histórico, metas, preços por cliente, uma carga logística e rascunhos fiscais. Os dados são sintéticos; números de nota com prefixo `DEMO-` são apenas demonstrativos e não têm validade fiscal. A rotina recusa a carga e o reset se encontrar dados comerciais fora da base de demonstração. Ative-a somente em um banco vazio, sem migrar dados de produção.
+
+Para executar manualmente, com o ambiente Python do backend e `DATABASE_URL` apontando para a base correta:
+
+```bash
+cd backend
+python -m app.demo_seed
+```
+
+Para restaurar os dados de demonstração:
+
+```bash
+python -m app.demo_seed --reset
+```
+
 ## Integrações
 
 **CEP**: `GET /api/integracoes/cep/{cep}` consulta o ViaCEP e, se ele não responder, a BrasilAPI. Se os dois estiverem fora do ar, o sistema avisa e o endereço pode ser preenchido à mão.

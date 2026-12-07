@@ -8,6 +8,7 @@ from app.db.migrations import ensure_runtime_migrations
 from app.db.session import Base, SessionLocal, engine
 from app import models  # noqa: F401
 from app.services.seed import seed_produtos
+from app.services.seed_demo import seed_demo_data
 from app.services.auth import seed_usuarios
 
 
@@ -34,6 +35,8 @@ def startup():
     try:
         seed_produtos(db)
         seed_usuarios(db, settings.auth_initial_password)
+        if settings.demo_data_enabled:
+            seed_demo_data(db)
     finally:
         db.close()
 

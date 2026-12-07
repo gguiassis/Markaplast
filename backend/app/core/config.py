@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     auth_secret: str = "development-only-change-me"
     auth_initial_password: str = ""
     auth_token_minutes: int = 720
+    demo_data_enabled: bool = False
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     model_config = SettingsConfigDict(
