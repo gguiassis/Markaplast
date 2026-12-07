@@ -162,8 +162,8 @@ npm run dev
 ## Testes
 
 ```bash
-cd backend && pytest       # 56 testes
-cd frontend && npm test    # 18 testes
+cd backend && pytest       # 61 testes
+cd frontend && npm test    # 19 testes
 ```
 
 ## Acessos iniciais

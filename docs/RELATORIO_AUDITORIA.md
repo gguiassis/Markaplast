@@ -14,7 +14,7 @@ O projeto entregue para auditoria também continha um segundo sistema, de planej
 | Problemas de codificação UTF-8 | nenhum (detalhes na seção 4) |
 | Problemas funcionais encontrados | 10 corrigidos, 12 documentados como pendentes |
 | Arquivos alterados | 33, mais 4 novos (2 de teste, 1 utilitário de mensagens de erro e este relatório) |
-| Testes automatizados | backend 42 → 56 (todos passando); frontend 15 → 18 (todos passando) |
+| Testes automatizados | Na auditoria: backend 42 → 56 e frontend 15 → 18; contagem atual verificada: 61 backend e 19 frontend (todos passando) |
 | Build de produção | compilando sem erros |
 
 Os arquivos já estavam em UTF-8 válido. O problema eram palavras **digitadas sem acento**, concentradas nas mensagens que a API devolve para a tela, em alguns rótulos de formulário do PCP e do cadastro de pedidos e em textos gravados no banco (histórico e movimentos de estoque).
@@ -316,6 +316,6 @@ docker compose up --build
 Testes:
 
 ```bash
-cd backend && pytest          # 56 testes
-cd frontend && npm test       # 18 testes
+cd backend && pytest          # 61 testes
+cd frontend && npm test       # 19 testes
 ```
