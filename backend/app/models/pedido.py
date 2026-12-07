@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.session import Base
 
-# Brasil é UTC-3 (sem horário de verão desde 2019). Offset fixo evita depender de tzdata na Render.
+# Brasil é UTC-3 (sem horário de verão desde 2019). Offset fixo evita depender de tzdata no ambiente de execução.
 FUSO_BRASIL = timezone(timedelta(hours=-3))
 
 

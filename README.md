@@ -92,9 +92,9 @@ O frontend nunca fala direto com serviços externos: a consulta de CEP e a integ
 |---|---|
 | Frontend | React 19, Vite 6, Tailwind CSS 3, ícones Lucide, testes com Vitest |
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Pydantic, Uvicorn, httpx, testes com pytest |
-| Banco de dados | PostgreSQL 16 (SQLite para desenvolvimento rápido sem Docker) |
+| Banco de dados | PostgreSQL (versão 16 no Docker local; Neon em produção) e SQLite para desenvolvimento sem Docker |
 | Segurança | Senhas com PBKDF2-SHA256 e token assinado com HMAC-SHA256, com expiração |
-| Infraestrutura | Docker Compose (local) e Render (publicação) |
+| Infraestrutura | Docker Compose (local), Vercel (frontend e API) e Neon (banco em produção) |
 
 ### Estrutura de pastas
 
@@ -114,8 +114,7 @@ O frontend nunca fala direto com serviços externos: a consulta de CEP e a integ
 │       ├── components/ → componentes reutilizados
 │       └── lib/        → chamadas à API e regras de cálculo
 ├── docs/               → guias, relatório de auditoria e imagens
-├── docker-compose.yml
-└── render.yaml
+└── docker-compose.yml
 ```
 
 ## Como executar
@@ -206,16 +205,9 @@ FOCUS_NFE_BASE_URL=https://api.focusnfe.com.br/v2
 
 e use `POST /api/fiscal/notas/{nota_id}/enviar-homologacao`. Antes de emitir notas reais, valide com a contabilidade: certificado A1, dados do emitente, IE, regime tributário, NCM, CFOP, CST/CSOSN, PIS/COFINS e regras do estado.
 
-## Publicação no Render
+## Publicação na Vercel
 
-1. No Render, crie um **Blueprint** e selecione este repositório.
-2. O Render lê o `render.yaml` e cria o banco `markaplast-db`, a API `markaplast-api` e o site `markaplast-web`.
-3. Depois do primeiro deploy, confira:
-   - `VITE_API_URL` no `markaplast-web` com o endereço público do `markaplast-api`;
-   - `CORS_ORIGINS` no `markaplast-api` com o endereço público do `markaplast-web`;
-   - `AUTH_INITIAL_PASSWORD` com uma senha segura.
-
-Para usar um domínio próprio com Cloudflare, veja [docs/DEPLOY_RENDER_CLOUDFLARE.md](docs/DEPLOY_RENDER_CLOUDFLARE.md).
+O frontend e a API são publicados em projetos separados na Vercel, conectados a este repositório. O banco de produção é PostgreSQL no Neon. Os endereços e as variáveis necessários estão no [guia de publicação](docs/DEPLOY_VERCEL_NEON.md).
 
 ## Limitações e próximos passos
 
@@ -229,5 +221,5 @@ Para usar um domínio próprio com Cloudflare, veja [docs/DEPLOY_RENDER_CLOUDFLA
 ## Documentação
 
 - [Relatório de auditoria](docs/RELATORIO_AUDITORIA.md): revisão de português, codificação, funcionamento e segurança do sistema.
-- [Publicação no Render com Cloudflare](docs/DEPLOY_RENDER_CLOUDFLARE.md)
+- [Publicação na Vercel com Neon](docs/DEPLOY_VERCEL_NEON.md)
 - [Roadmap](docs/ROADMAP.md)

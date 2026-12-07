@@ -8,7 +8,7 @@
 - Perfil Administrador com acesso a todos os módulos e gestão de usuários.
 - Persistência em PostgreSQL.
 - Montagem de cargas com pedidos vinculados.
-- Deploy separado no Render para API, frontend e banco.
+- Deploy separado na Vercel para frontend e API, com PostgreSQL no Neon.
 - Cadastro de clientes com consulta de CEP.
 - Cadastro de produtos/SKUs.
 - Estoque com reserva automática e baixa na finalização.

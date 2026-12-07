@@ -40,7 +40,7 @@ Os arquivos já estavam em UTF-8 válido. O problema eram palavras **digitadas s
 `src/App.jsx`, `src/components/ValueModules.jsx`, `src/lib/domain.js`
 
 **Documentação**
-`README.md`, `docs/DEPLOY_RENDER_CLOUDFLARE.md`
+`README.md`, `docs/DEPLOY_VERCEL_NEON.md`
 
 ### 3.2 Principais textos corrigidos
 
@@ -124,9 +124,9 @@ Também ficaram sem alteração nomes de rotas da API (`/api/integracoes`, `/env
 |---|---|
 | Frontend (`frontend/`) | React 19, Vite 6, Tailwind CSS 3, ícones lucide-react, testes com Vitest |
 | Backend (`backend/`) | Python 3.12, FastAPI, SQLAlchemy 2, Pydantic Settings, Uvicorn, httpx, testes com pytest |
-| Banco de dados | PostgreSQL 16 (Docker e produção); SQLite no desenvolvimento sem Docker |
+| Banco de dados | PostgreSQL 16 no Docker local, Neon em produção; SQLite no desenvolvimento sem Docker |
 | Integrações | ViaCEP e BrasilAPI (CEP), Focus NFe (NF-e em homologação, desligada por padrão) |
-| Implantação | Docker Compose (local), Render Blueprint (`render.yaml`), guia de domínio com Cloudflare |
+| Implantação | Docker Compose (local), frontend e API em projetos separados na Vercel, PostgreSQL no Neon |
 
 ### 5.2 Organização das pastas
 
@@ -144,8 +144,7 @@ markaplast/
 │   └── tests/               → 56 testes automatizados
 ├── frontend/                → aplicação web (src/App.jsx concentra os módulos; components/ e lib/)
 ├── docs/                    → guia de implantação, roadmap e este relatório
-├── docker-compose.yml       → sobe banco, API e frontend
-└── render.yaml              → implantação no Render
+└── docker-compose.yml       → sobe banco, API e frontend
 ```
 
 ### 5.3 Rotas da API (prefixo `/api`)
@@ -239,7 +238,7 @@ Estes pontos não foram corrigidos porque exigiriam criar funcionalidades, mudar
 9. A API exige `AUTH_INITIAL_PASSWORD` para criar os acessos iniciais; sem o `.env` configurado, ela não sobe.
 10. A documentação automática da API (`/docs`) e as mensagens internas de validação continuam em inglês (padrão do FastAPI). Na tela, elas agora aparecem em português.
 11. Avisos de depreciação nos testes: `@app.on_event` (o FastAPI recomenda `lifespan`) e o cliente de testes do Starlette.
-12. `render.yaml` traz domínios de exemplo em `CORS_ORIGINS` e `VITE_API_URL`; precisam ser trocados antes da implantação.
+12. As variáveis de ambiente de produção devem ser mantidas nas configurações dos projetos da Vercel, nunca em arquivos versionados.
 
 ## 8. Foco exclusivo na Markaplast
 
@@ -255,7 +254,7 @@ O projeto também hospedava um segundo sistema, de planejamento da produção de
 - `backend/app/main.py`: sem a inicialização do banco e sem as rotas dele;
 - `backend/app/core/config.py` e `backend/.env.example`: sem as variáveis de configuração dele e sem a porta 5174 no CORS;
 - `docker-compose.yml`: sem o serviço web dele;
-- `render.yaml`: sem o serviço web, sem as variáveis e sem o domínio dele no CORS;
+- projetos da Vercel: frontend e API continuam em projetos separados, sem configuração do segundo sistema;
 - `.gitignore` e `README.md`.
 
 **Faturamento em nome da outra empresa e IPI**: o cadastro de pedidos tinha uma terceira opção de faturamento, uma nota fiscal em nome da outra empresa do grupo, a única com IPI (9,75% sobre o valor da embalagem). Essa opção e o cálculo de IPI foram retirados do sistema:
@@ -263,8 +262,6 @@ O projeto também hospedava um segundo sistema, de planejamento da produção de
 - o valor de pedidos, notas, cargas, metas e indicadores passa a ser sempre a soma de embalagem e tampa, sem IPI;
 - os pedidos já gravados com essa opção são convertidos automaticamente para "NF Markaplast" quando a API inicia (`_migrar_faturamento_legado`, em `backend/app/db/migrations.py`). A conversão troca qualquer nota fiscal gravada como "NF ..." diferente de "NF Markaplast", sem precisar citar o nome antigo no código; "ROM Gpack" e o campo vazio não são tocados. Ela é idempotente. Como esses pedidos deixaram de ter IPI, o valor total deles fica menor (sem os 9,75% da embalagem);
 - arquivos ajustados: `frontend/src/lib/constants.js`, `frontend/src/lib/domain.js`, `frontend/src/App.jsx`, `frontend/src/components/ValueModules.jsx`, `frontend/src/components/FluxoPedidos.jsx` e o teste `frontend/src/lib/domain.test.js`, que agora confere o valor sem IPI.
-
-Se o projeto já tiver sido implantado no Render, o serviço web e o banco do segundo sistema podem continuar existindo lá; devem ser removidos pelo painel do Render, se não forem mais usados. O banco da Markaplast não é afetado.
 
 Depois da remoção, todos os testes do backend e do frontend passam, o build compila, a API sobe sem erros e o teste de ponta a ponta completo da Markaplast passou em todas as verificações.
 
@@ -280,9 +277,9 @@ O sistema passou a se chamar apenas **Markaplast** em todos os pontos do projeto
 | Chave da sessão no navegador | `markaplast.accessToken` (quem estava logado precisa entrar de novo uma vez) |
 | Nome do pacote do frontend | `markaplast-frontend` |
 | Banco de dados no Docker (banco, usuário e senha) | `markaplast` |
-| Serviços no Render | `markaplast-db`, `markaplast-api` e `markaplast-web` |
+| Projetos na Vercel | `markaplast-frontend` e `markaplast-api` |
 
-**Atenção ao banco local do Docker**: o PostgreSQL só cria o usuário e o banco na primeira vez que o volume de dados é iniciado. Por isso o volume também foi renomeado (`markaplast_postgres_data`): ao rodar `docker compose up --build`, o sistema sobe com um banco novo, já com os acessos iniciais. Os dados de um banco local criado antes da troca continuam guardados no volume antigo, mas não são usados. No Render, se o sistema já tiver sido publicado, os serviços novos são criados com os novos nomes e os antigos precisam ser removidos pelo painel.
+**Atenção ao banco local do Docker**: o PostgreSQL só cria o usuário e o banco na primeira vez que o volume de dados é iniciado. Por isso o volume também foi renomeado (`markaplast_postgres_data`): ao rodar `docker compose up --build`, o sistema sobe com um banco novo, já com os acessos iniciais. Os dados de um banco local criado antes da troca continuam guardados no volume antigo, mas não são usados.
 
 Pré-NF-e geradas antes da troca, que guardavam a origem anterior dentro do conteúdo técnico da nota, passam a ter a origem `pre_nfe_markaplast` automaticamente quando a API inicia (`_atualizar_origem_pre_nfe`, em `backend/app/db/migrations.py`). A conversão troca qualquer origem de pré-NF-e (`pre_nfe_...`) diferente da atual, sem precisar citar o nome antigo no código; o restante do conteúdo da nota não é alterado. Ela é idempotente e foi validada no PostgreSQL com uma nota gerada pela versão original do sistema.
 
@@ -303,7 +300,7 @@ Pré-NF-e geradas antes da troca, que guardavam a origem anterior dentro do cont
 
 **Frontend**: `index.html`, `package.json`, `package-lock.json`, `src/App.jsx`, `src/components/ValueModules.jsx`, `src/components/FluxoPedidos.jsx`, `src/lib/api.js`, `src/lib/constants.js`, `src/lib/domain.js`, `src/lib/domain.test.js`; novos `src/lib/erros.js` e `src/lib/erros.test.js`.
 
-**Projeto e documentação**: `README.md`, `docker-compose.yml`, `render.yaml`, `.gitignore`, `docs/DEPLOY_RENDER_CLOUDFLARE.md` e este relatório.
+**Projeto e documentação**: `README.md`, `docker-compose.yml`, `.gitignore`, `docs/DEPLOY_VERCEL_NEON.md` e este relatório.
 
 ## 12. Como rodar o projeto
 
